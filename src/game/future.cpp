@@ -77,7 +77,7 @@ enum FMFields {
 
 bool JointFlag, MarsFlag, JupiterFlag, SaturnFlag;
 display::LegacySurface* vh;
-std::vector<struct mStr> missionData;
+std::vector<mStr> missionData;
 // missionData is used in Future, UpSearchRout and DownSearchRout
 } // End unnamed namespace
 
@@ -154,10 +154,11 @@ void LoadFuturePalette()
  */
 bool JointMissionOK(char plr, char pad)
 {
-    return (pad >= 0 && pad < MAX_LAUNCHPADS - 1) &&
-           (Data->P[plr].LaunchFacility[pad + 1] == LAUNCHPAD_OPERATIONAL) &&
-           ((Data->P[plr].Future[pad + 1].MissionCode == Mission_None) ||
-            (Data->P[plr].Future[pad + 1].part == 1));
+    auto& pData = Data->P[plr];
+    return (pad >= 0 && pad < MAX_LAUNCHPADS - 1) 
+           && (pData.LaunchFacility[pad + 1] == LAUNCHPAD_OPERATIONAL) 
+           && ((pData.Future[pad + 1].MissionCode == Mission_None) 
+               || (pData.Future[pad + 1].part == 1));
 }
 
 
@@ -245,31 +246,17 @@ void DrawFuture(char plr, int mis, char pad, MissionNavigator& nav)
     DrawMission(plr, 8, 37, mis, nav);
 
     display::graphics.setForegroundColor(5);
-
-    /* lines of text are 1:8,30  2:8,37   3:8,44    */
-    switch (pad) {  // These used to say Pad 1, 2, 3  -Leon
-    case 0:
-        draw_string(8, 30, "PAD: A");
-        break;
-
-    case 1:
-        draw_string(8, 30, "PAD: B");
-        break;
-
-    case 2:
-        draw_string(8, 30, "PAD: C");
-        break;
-    }
+    draw_string(8,30, "PAD: ")
+    draw_character('A'+pad);
 
     display::graphics.setForegroundColor(1);
-
     draw_string(9, 80, "RESET");
     draw_string(256, 13, "CONTINUE");
 
     display::graphics.setForegroundColor(11);
 
     if (Data->Season == 0) {
-        draw_string(200, 9, "SPRING");
+        draw_string(200, 9, "SPRING"); // Make this right-aligned and combine?
     } else {
         draw_string(205, 9, "FALL");
     }
@@ -457,8 +444,8 @@ void DrawPenaltyPopup(char plr, const mStr& mission)
         key = 0;
         GetMouse();
 
-        if ((x >= 93 && y >= 153 && x <= 241 && y <= 170 && mousebuttons > 0) ||
-            (key == K_ENTER || key == K_ESCAPE)) {
+        if ((x >= 93 && y >= 153 && x <= 241 && y <= 170 && mousebuttons > 0) 
+            || (key == K_ENTER || key == K_ESCAPE)) {
             InBox(93, 153, 241, 170);
             WaitForMouseUp();
 
@@ -930,8 +917,8 @@ void Future(char plr)
                 DecreasePathResolution();
             } else if (key == '+') {
                 IncreasePathResolution();
-            } else if (key >= 65 && key < MissionStepsDrawn() + 65) {
-                setting = key - 65;
+            } else if (key >= 'A' && key < MissionStepsDrawn() + 'A') {
+                setting = key - 'A';
             }
 
             // If the mouse is over one of the Mission Step bubbles,
@@ -959,8 +946,10 @@ void Future(char plr)
                 local.copyTo(display::graphics.legacyScreen(), 18, 186);
             }
 
-            if (((x >= 244 && y >= 5 && x <= 313 && y <= 17 
-                && mousebuttons > 0) || key == K_ENTER || (misType == 0 && key == K_ESCAPE))) {
+            if ((x >= 244 && y >= 5 && x <= 313 && y <= 17 && mousebuttons > 0) 
+                 || key == K_ENTER 
+                 || (misType == 0 && key == K_ESCAPE)
+               ) { // CONTINUE button
                 InBox(244, 5, 313, 17);
                 WaitForMouseUp();
 
@@ -1004,8 +993,8 @@ void Future(char plr)
                     continue;
                 }
                 
-            } else if ((x >= 43 && y >= 74 && x <= 53 && y <= 82 && mousebuttons > 0) ||
-                       key == '!') {  // Duration restriction lock
+            } else if ((x >= 43 && y >= 74 && x <= 53 && y <= 82 && mousebuttons > 0) 
+                       || key == '!') {  // Duration restriction lock
                 nav.duration.lock = (! nav.duration.lock);
 
                 if (nav.duration.lock) {
@@ -1018,9 +1007,10 @@ void Future(char plr)
 
                 WaitForMouseUp();
 
-            } else if (nav.duration.lock != true && 
-                ((x >= 5 && y >= 49 && x <= 53 && y <= 72 && mousebuttons > 0) ||
-                    key == '1')) {  // Duration toggle
+            } else if (nav.duration.lock != true 
+                       && ((x >= 5 && y >= 49 && x <= 53 && y <= 72 && mousebuttons > 0) 
+                           || key == '1')
+                      ) {  // Duration toggle
                 InBox(5, 49, 53, 72);
 
                 if (nav.duration.value == MaxDur) {
@@ -1054,9 +1044,8 @@ void Future(char plr)
                 display::graphics.setForegroundColor(34);
                 OutBox(5, 49, 53, 72);
 
-            } else if (nav.duration.lock != true &&
-                (key == 'A' || key == 'B' || key == 'C' || key == 'D' || 
-                    key == 'E' || key == 'F')) {  // Set Duration A-F
+            } else if (nav.duration.lock != true 
+                       && (key >= 'A' && key <= 'F')) {  // Set Duration A-F
                 InBox(5, 49, 53, 72);
 
                 int al = int(key) - 64;  // Convert A-F to 1-6
@@ -1087,8 +1076,8 @@ void Future(char plr)
                 // Why was this line here? Foreground gets set in OutBox
                 display::graphics.setForegroundColor(34);
                 OutBox(5, 49, 53, 72);
-            } else if ((x >= 5 && y >= 74 && x <= 41 && y <= 82 && mousebuttons > 0) ||
-                       (key == K_ESCAPE)) {  // Reset mission selection
+            } else if ((x >= 5 && y >= 74 && x <= 41 && y <= 82 && mousebuttons > 0) 
+                       || (key == K_ESCAPE)) {  // Reset mission selection
                 InBox(5, 74, 41, 82);
 
                 WaitForMouseUp();
@@ -1115,8 +1104,8 @@ void Future(char plr)
                 DrawMission(plr, 8, 37, misType, nav);
                 OutBox(5, 74, 41, 82);
 
-            } else if ((x >= 80 && y >= 74 && x <= 90 && y <= 82 && mousebuttons > 0) ||
-                       key == '@') {  // Docking restriction lock
+            } else if ((x >= 80 && y >= 74 && x <= 90 && y <= 82 && mousebuttons > 0) 
+                       || key == '@') {  // Docking restriction lock
                 nav.docking.lock = (! nav.docking.lock);
 
                 if (nav.docking.lock) {
@@ -1129,9 +1118,10 @@ void Future(char plr)
 
                 WaitForMouseUp();
 
-            } else if (nav.docking.lock == false &&
-                       (((x >= 55 && y >= 49 && x <= 90 && y <= 82) && mousebuttons > 0) ||
-                        key == '2')) {  // Docking toggle
+            } else if (nav.docking.lock == false 
+                       && (((x >= 55 && y >= 49 && x <= 90 && y <= 82) && mousebuttons > 0) 
+                           || key == '2')
+                      ) {  // Docking toggle
                 TogBox(55, 49, 1);
 
                 nav.docking.value = nav.docking.value ? 0 : 1;
@@ -1140,8 +1130,8 @@ void Future(char plr)
                 WaitForMouseUp();
                 TogBox(55, 49, 0);
 
-            } else if ((x >= 117 && y >= 74 && x <= 127 && y <= 82 && mousebuttons > 0) ||
-                       key == '#') {  // EVA Restriction button
+            } else if ((x >= 117 && y >= 74 && x <= 127 && y <= 82 && mousebuttons > 0) 
+                       || key == '#') {  // EVA Restriction button
                 nav.EVA.lock = (! nav.EVA.lock);
 
                 if (nav.EVA.lock) {
@@ -1154,9 +1144,10 @@ void Future(char plr)
 
                 WaitForMouseUp();
 
-            } else if (nav.EVA.lock == false &&
-                       ((x >= 92 && y >= 49 && x <= 127 && y <= 82 && mousebuttons > 0) ||
-                        key == '3')) {  // EVA toggle
+            } else if (nav.EVA.lock == false 
+                       && ((x >= 92 && y >= 49 && x <= 127 && y <= 82 && mousebuttons > 0) 
+                           || key == '3')
+                      ) {  // EVA toggle
                 TogBox(92, 49, 1);
 
                 nav.EVA.value = nav.EVA.value ? 0 : 1;
@@ -1165,8 +1156,8 @@ void Future(char plr)
                 WaitForMouseUp();
                 TogBox(92, 49, 0);
 
-            } else if ((x >= 154 && y >= 74 && x <= 164 && y <= 82 && mousebuttons > 0) ||
-                       key == '$') {  // Lunar Module Restriction button
+            } else if ((x >= 154 && y >= 74 && x <= 164 && y <= 82 && mousebuttons > 0) 
+                       || key == '$') {  // Lunar Module Restriction button
                 nav.LM.lock = (! nav.LM.lock);
 
                 if (nav.LM.lock) {
@@ -1179,9 +1170,10 @@ void Future(char plr)
 
                 WaitForMouseUp();
 
-            } else if (nav.LM.lock == false &&
-                       ((x >= 129 && y >= 49 && x <= 164 && y <= 82 && mousebuttons > 0) ||
-                        key == '4')) {  // LEM toggle
+            } else if (nav.LM.lock == false 
+                       && ((x >= 129 && y >= 49 && x <= 164 && y <= 82 && mousebuttons > 0) 
+                           || key == '4')
+                      ) {  // LEM toggle
                 TogBox(129, 49, 1);
 
                 nav.LM.value = nav.LM.value ? 0 : 1;
@@ -1190,9 +1182,10 @@ void Future(char plr)
                 WaitForMouseUp();
                 TogBox(129, 49, 0);
 
-            } else if (JointFlag == true &&
-                       ((x > 191 && y >= 74 && x <= 201 && y <= 82 && mousebuttons > 0) ||
-                        key == '%')) {  // Joint Mission Restriction button
+            } else if (JointFlag == true 
+                       && ((x > 191 && y >= 74 && x <= 201 && y <= 82 && mousebuttons > 0) 
+                           || key == '%')
+                      ) {  // Joint Mission Restriction button
                 nav.joint.lock = (! nav.joint.lock);
 
                 if (nav.joint.lock) {
@@ -1205,9 +1198,10 @@ void Future(char plr)
 
                 WaitForMouseUp();
 
-            } else if (nav.joint.lock == false && JointFlag == true &&
-                       ((x >= 166 && y >= 49 && x <= 201 && y <= 82 && mousebuttons > 0) ||
-                        key == '5')) {  // Joint Mission
+            } else if (nav.joint.lock == false && JointFlag == true 
+                       && ((x >= 166 && y >= 49 && x <= 201 && y <= 82 && mousebuttons > 0) 
+                           || key == '5')
+                      ) {  // Joint Mission
                 TogBox(166, 49, 1);
 
                 nav.joint.value = nav.joint.value ? 0 : 1;
@@ -1249,8 +1243,8 @@ void Future(char plr)
                     DrawPenaltyPopup(plr, missionData[misType]);
                 }
                 
-            } else if ((x >= 5 && y >= 84 && x <= 16 && y <= 130 && mousebuttons > 0) ||
-                       (key == UP_ARROW)) {
+            } else if ((x >= 5 && y >= 84 && x <= 16 && y <= 130 && mousebuttons > 0) 
+                       || (key == UP_ARROW)) {
                 // Scroll up among Mission Types
                 InBox(5, 84, 16, 130);
 
@@ -1278,8 +1272,8 @@ void Future(char plr)
 
                 DrawMission(plr, 8, 37, misType, nav);
                 OutBox(5, 84, 16, 130);
-            } else if ((x >= 5 && y >= 132 && x < 16 && y <= 146 && mousebuttons > 0) ||
-                       (key == K_SPACE)) {
+            } else if ((x >= 5 && y >= 132 && x < 16 && y <= 146 && mousebuttons > 0)
+                       || (key == K_SPACE)) {
 
                 misType = Data->P[plr].Future[pad].MissionCode;
                 assert(0 <= misType);
@@ -1305,8 +1299,8 @@ void Future(char plr)
                     nav.showpath = true;
                 }
 
-            } else if ((x >= 5 && y >= 148 && x <= 16 && y <= 194 && mousebuttons > 0) ||
-                       (key == DN_ARROW)) {
+            } else if ((x >= 5 && y >= 148 && x <= 16 && y <= 194 && mousebuttons > 0) 
+                       || (key == DN_ARROW)) {
                 // Scroll down among Mission Types
                 InBox(5, 148, 16, 194);
 
@@ -1492,9 +1486,7 @@ bool FutureMissionOk(char plr, const MissionNavigator& nav, int mis)
     // are planning an (ORBIT) mission.
     // TODO: Add a Tutorial mode option to enable/disable advice?
     if (mis == 17 || mis == 24 || mis == 28 || mis == 29) {
-        int goAhead = Help("i167");
-
-        if (goAhead != 1) {
+        if (Help("i167") != 1) {
             return false;
         }
     }
